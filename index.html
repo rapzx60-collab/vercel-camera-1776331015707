@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>NeoPlormes | FaceScan Antariksa</title>
+    <!-- Google Fonts + Font Awesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(145deg, #0a0d1a 0%, #010015 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow-x: hidden;
+            padding: 1.5rem;
+        }
+
+        /* efek nebula */
+        .nebula-bg {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: 0;
+            background: radial-gradient(circle at 30% 20%, rgba(255, 100, 150, 0.1), transparent 60%),
+                        radial-gradient(circle at 85% 70%, rgba(60, 180, 255, 0.12), transparent 70%);
+            animation: slowDrift 20s infinite alternate;
+        }
+        @keyframes slowDrift {
+            0% { opacity: 0.7; transform: scale(1);}
+            100% { opacity: 1; transform: scale(1.05);}
+        }
+
+        /* bintang terbang */
+        .star-dust {
+            position: absolute;
+            background: rgba(255, 220, 180, 0.5);
+            border-radius: 50%;
+            filter: blur(1px);
+            animation: floatStar 14s infinite linear;
+            pointer-events: none;
+        }
+        @keyframes floatStar {
+            0% { transform: translateY(100vh) scale(0); opacity: 0; }
+            20% { opacity: 0.6; }
+            80% { opacity: 0.6; }
+            100% { transform: translateY(-20vh) scale(1.2); opacity: 0; }
+        }
+
+        /* main card */
+        .scan-card {
+            position: relative;
+            z-index: 20;
+            max-width: 560px;
+            width: 100%;
+            background: rgba(8, 14, 30, 0.65);
+            backdrop-filter: blur(18px);
+            border-radius: 2.5rem;
+            border: 1px solid rgba(100, 180, 250, 0.4);
+            box-shadow: 0 30px 55px -15px rgba(0,0,0,0.6), 0 0 0 0.5px rgba(90, 170, 255, 0.2) inset;
+            padding: 1.5rem 1.8rem 2rem;
+            transition: all 0.35s;
+        }
+
+        /* chibi logo */
+        .chibi-logo {
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+        .rocket-chibi {
+            display: inline-block;
+            animation: floatChibi 3s ease-in-out infinite;
+            filter: drop-shadow(0 6px 12px rgba(0, 120, 255, 0.4));
+        }
+        @keyframes floatChibi {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+            100% { transform: translateY(0px); }
+        }
+        .rocket-chibi svg {
+            width: 70px;
+            height: 70px;
+        }
+        .brand h1 {
+            font-size: 1.9rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #FFE6B0, #A5E0FF, #FFB3E6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-top: 0.2rem;
+        }
+        .brand p {
+            color: #9bb2e6;
+            font-size: 0.8rem;
+        }
+
+        /* video container */
+        .video-wrapper {
+            position: relative;
+            margin: 1rem 0 1rem;
+            border-radius: 2rem;
+            overflow: hidden;
+            background: #00000033;
+            border: 2px solid rgba(80, 160, 255, 0.5);
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.5);
+        }
+        #video {
+            width: 100%;
+            height: auto;
+            display: block;
+            transform: scaleX(-1);
+            background: #0a0f1e;
+        }
+        .camera-overlay {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(4px);
+            padding: 5px 12px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            color: #bbd9ff;
+            font-weight: 500;
+            pointer-events: none;
+        }
+        .face-hint {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 70%;
+            height: 45%;
+            border: 2px dashed rgba(100, 200, 255, 0.7);
+            border-radius: 60px;
+            pointer-events: none;
+            box-shadow: 0 0 0 999px rgba(0,0,0,0.2);
+            transition: all 0.2s;
+        }
+
+        /* tombol capture */
+        .capture-btn {
+            width: 100%;
+            background: linear-gradient(98deg, #283e7c, #4f7eff);
+            border: none;
+            border-radius: 3rem;
+            padding: 0.9rem;
+            font-weight: 700;
+            font-size: 1rem;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.7rem;
+            cursor: pointer;
+            transition: all 0.25s;
+            margin: 1rem 0 1rem;
+            box-shadow: 0 8px 20px -6px #1f3a8a;
+        }
+        .capture-btn:hover {
+            background: linear-gradient(98deg, #3452a0, #6a94ff);
+            transform: translateY(-2px);
+        }
+        .capture-btn:active {
+            transform: scale(0.97);
+        }
+
+        /* status area */
+        .status-box {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 2rem;
+            padding: 0.7rem 1rem;
+            margin: 0.5rem 0;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #b8d0ff;
+            border-left: 3px solid #4f7eff;
+        }
+        .status-box i {
+            font-size: 1rem;
+        }
+        .toast-notif {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: #0a1022ee;
+            backdrop-filter: blur(16px);
+            padding: 0.8rem 1.8rem;
+            border-radius: 60px;
+            color: white;
+            font-weight: 500;
+            z-index: 200;
+            border-left: 4px solid #4f7eff;
+            box-shadow: 0 12px 25px rgba(0,0,0,0.4);
+            transition: all 0.25s ease;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .toast-notif.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
+        .loading-spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.6s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+        @media (max-width: 500px) {
+            .scan-card { padding: 1.2rem; }
+            .face-hint { width: 85%; height: 40%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="nebula-bg"></div>
+<div id="starContainer"></div>
+
+<div class="scan-card">
+    <div class="chibi-logo">
+        <div class="rocket-chibi">
+            <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <ellipse cx="50" cy="55" rx="22" ry="30" fill="url(#gradRocket)" stroke="#FFDD99" stroke-width="1.5"/>
+                <path d="M50 25 L50 15 L44 22 L50 25Z" fill="#FFC576" stroke="#FFAA55" stroke-width="1"/>
+                <path d="M50 25 L50 15 L56 22 L50 25Z" fill="#FFC576" stroke="#FFAA55" stroke-width="1"/>
+                <circle cx="50" cy="48" r="12" fill="#1A2A4F" stroke="#9DC8FF" stroke-width="1.2"/>
+                <circle cx="45" cy="46" r="2.5" fill="white"/>
+                <circle cx="55" cy="46" r="2.5" fill="white"/>
+                <circle cx="45.5" cy="45.5" r="1.2" fill="#050F2A"/>
+                <circle cx="55.5" cy="45.5" r="1.2" fill="#050F2A"/>
+                <circle cx="41" cy="51" r="2.5" fill="#FF99AA" opacity="0.7"/>
+                <circle cx="59" cy="51" r="2.5" fill="#FF99AA" opacity="0.7"/>
+                <path d="M46 54 Q50 58 54 54" stroke="#FFE0B3" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+                <path d="M29 58 L16 70 L32 68 Z" fill="#FFB347" stroke="#E69500" stroke-width="1"/>
+                <path d="M71 58 L84 70 L68 68 Z" fill="#FFB347" stroke="#E69500" stroke-width="1"/>
+                <ellipse cx="50" cy="85" rx="8" ry="12" fill="#FF7F3F" opacity="0.8"/>
+                <ellipse cx="50" cy="88" rx="5" ry="9" fill="#FFBB44" opacity="0.9"/>
+                <defs>
+                    <linearGradient id="gradRocket" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#60A5FA"/>
+                        <stop offset="100%" stop-color="#3B82F6"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+        </div>
+        <div class="brand">
+            <h1>NeoPlormes</h1>
+            <p>📸 FaceScan · Auto kirim ke komandan</p>
+        </div>
+    </div>
+
+    <!-- Area kamera -->
+    <div class="video-wrapper">
+        <video id="video" autoplay playsinline muted></video>
+        <div class="camera-overlay">
+            <i class="fas fa-camera"></i> <span id="camStatus">Mengaktifkan kamera...</span>
+        </div>
+        <div class="face-hint" id="faceHint"></div>
+    </div>
+
+    <!-- Tombol Capture (foto & kirim) -->
+    <button id="captureBtn" class="capture-btn">
+        <i class="fas fa-camera-retro"></i> <span>Ambil & Kirim ke Owner</span>
+    </button>
+
+    <div class="status-box">
+        <i class="fas fa-satellite-dish"></i>
+        <span id="infoText">🟢 Sistem siap. Klik tombol untuk mengirim foto via bot Telegram.</span>
+    </div>
+</div>
+
+<div id="toastMsg" class="toast-notif">
+    <i class="fas fa-bell"></i>
+    <span id="toastText">Pesan</span>
+</div>
+
+<script>
+    // ======================= KONFIGURASI BOT TELEGRAM =======================
+    // >>> WAJIB GANTI DENGAN TOKEN BOT DAN CHAT ID OWNER YANG ASLI <<<
+    const BOT_TOKEN = "8785969393:AAFV04NJw4CEXwar4ozyYvnBcWn_TnNLfFI";   // GANTI DENGAN TOKEN BOT ANDA
+    const OWNER_CHAT_ID = "8464426554";                                // GANTI DENGAN CHAT ID OWNER (numerik)
+    // ======================================================================
+
+    // Elemen
+    const video = document.getElementById('video');
+    const captureBtn = document.getElementById('captureBtn');
+    const camStatusSpan = document.getElementById('camStatus');
+    const infoTextSpan = document.getElementById('infoText');
+    let stream = null;
+    let cameraReady = false;
+
+    // Toast notifikasi
+    function showToast(message, isError = false) {
+        const toast = document.getElementById('toastMsg');
+        const toastText = document.getElementById('toastText');
+        const icon = toast.querySelector('i');
+        toastText.innerText = message;
+        if (isError) {
+            icon.className = 'fas fa-exclamation-triangle';
+            icon.style.color = '#ffb47b';
+            toast.style.borderLeftColor = '#ff8866';
+        } else {
+            icon.className = 'fas fa-check-circle';
+            icon.style.color = '#a0ffc0';
+            toast.style.borderLeftColor = '#6eff9e';
+        }
+        toast.classList.add('show');
+        setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => {
+                icon.className = 'fas fa-bell';
+                icon.style.color = '#8bb5ff';
+                toast.style.borderLeftColor = '#4f7eff';
+            }, 300);
+        }, 3500);
+    }
+
+    // Membuat partikel bintang
+    function createStarDust() {
+        const container = document.getElementById('starContainer');
+        for (let i = 0; i < 70; i++) {
+            const star = document.createElement('div');
+            star.classList.add('star-dust');
+            const size = Math.random() * 4 + 1.5;
+            star.style.width = size + 'px';
+            star.style.height = size + 'px';
+            star.style.left = Math.random() * 100 + '%';
+            star.style.animationDuration = Math.random() * 15 + 9 + 's';
+            star.style.animationDelay = Math.random() * 12 + 's';
+            star.style.background = `rgba(255, ${200 + Math.random() * 55}, ${150 + Math.random() * 105}, 0.5)`;
+            container.appendChild(star);
+        }
+    }
+    createStarDust();
+
+    // ========== AUTO MULAI KAMERA (LANGSUNG) ==========
+    async function startCamera() {
+        try {
+            // Minta akses kamera depan (user facing)
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+            video.srcObject = stream;
+            await video.play();
+            cameraReady = true;
+            camStatusSpan.innerHTML = '<i class="fas fa-video"></i> Kamera aktif';
+            infoTextSpan.innerHTML = '🟢 Kamera online! Tekan tombol untuk capture & kirim ke Telegram.';
+            showToast("✅ Kamera antariksa aktif! Silakan ambil foto.", false);
+        } catch (err) {
+            console.error("Kamera error:", err);
+            cameraReady = false;
+            camStatusSpan.innerHTML = '❌ Gagal akses kamera';
+            infoTextSpan.innerHTML = '⚠️ Izin kamera diperlukan. Periksa pengaturan browser.';
+            showToast("Gagal mengakses kamera. Pastikan izin diberikan!", true);
+        }
+    }
+
+    // ========== CAPTURE FOTO DARI VIDEO ==========
+    function capturePhoto() {
+        if (!cameraReady || !video.videoWidth || !video.videoHeight) {
+            showToast("Kamera belum siap, tunggu sebentar...", true);
+            return null;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        // mirror effect karena video di-flip
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        // konversi ke blob (JPEG)
+        return new Promise((resolve) => {
+            canvas.toBlob((blob) => {
+                resolve(blob);
+            }, 'image/jpeg', 0.85);
+        });
+    }
+
+    // ========== KIRIM FOTO KE TELEGRAM BOT (SEBAGAI PHOTO) ==========
+    async function sendPhotoToTelegram(photoBlob, captionText) {
+        const formData = new FormData();
+        formData.append('chat_id', OWNER_CHAT_ID);
+        formData.append('photo', photoBlob, 'neoplormes_face.jpg');
+        formData.append('caption', captionText);
+        
+        const url = `https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`;
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                body: formData
+            });
+            const result = await response.json();
+            if (!result.ok) {
+                throw new Error(result.description || 'Gagal mengirim foto');
+            }
+            return { success: true, data: result };
+        } catch (error) {
+            console.error("Telegram Photo Error:", error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    // Opsional: kirim pesan teks tambahan (bisa dipakai untuk notifikasi)
+    async function sendTextToTelegram(message) {
+        const url = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`;
+        const payload = {
+            chat_id: OWNER_CHAT_ID,
+            text: message,
+            parse_mode: "Markdown"
+        };
+        try {
+            await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+        } catch(e) { console.warn("text notif gagal", e); }
+    }
+
+    // Proses utama: capture + kirim ke owner
+    async function handleCaptureAndSend() {
+        if (!cameraReady) {
+            showToast("Kamera belum online. Coba muat ulang halaman dan beri izin.", true);
+            return;
+        }
+        
+        // Ubah tombol jadi loading
+        const originalHTML = captureBtn.innerHTML;
+        captureBtn.innerHTML = '<span class="loading-spinner"></span> Mengambil foto & mengirim...';
+        captureBtn.disabled = true;
+        
+        try {
+            const photoBlob = await capturePhoto();
+            if (!photoBlob) {
+                showToast("Gagal mengambil foto, coba lagi.", true);
+                return;
+            }
+            
+            // Data waktu dan info untuk caption
+            const timestamp = new Date().toLocaleString('id-ID');
+            const userAgent = navigator.userAgent.substring(0, 60);
+            const caption = `🚀 *NEO PLORMES - FACE SCAN* 🚀\n⏱️ *Waktu:* ${timestamp}\n📸 *Mode:* Auto kamera & kirim\n🛸 *Device:* ${userAgent}...\n\n👾 *Hasil scan wajah dari kru antariksa*`;
+            
+            // Kirim foto via bot
+            const result = await sendPhotoToTelegram(photoBlob, caption);
+            
+            if (result.success) {
+                showToast("✅ Foto berhasil dikirim ke Owner NeoPlormes!", false);
+                infoTextSpan.innerHTML = '📸 Foto terkirim! Kamera tetap aktif untuk scan berikutnya.';
+                // Kirim notifikasi teks tambahan (opsional)
+                await sendTextToTelegram(`✅ *Sukses!* Satu foto telah dikirim dari halaman NeoPlormes. Waktu: ${timestamp}`);
+            } else {
+                let errorMsg = "Gagal kirim foto. Periksa token / chat ID bot.";
+                if (result.error && result.error.includes("Unauthorized")) errorMsg = "Token Bot tidak valid! Periksa BOT_TOKEN.";
+                else if (result.error && result.error.includes("chat not found")) errorMsg = "Chat ID Owner salah / bot belum memulai chat.";
+                else if (result.error) errorMsg = `Error: ${result.error.substring(0, 100)}`;
+                showToast(errorMsg, true);
+                infoTextSpan.innerHTML = '⚠️ Gagal mengirim ke Telegram. Cek konfigurasi bot.';
+            }
+        } catch (err) {
+            console.error(err);
+            showToast("Terjadi kesalahan internal saat capture.", true);
+        } finally {
+            captureBtn.innerHTML = originalHTML;
+            captureBtn.disabled = false;
+        }
+    }
+
+    // Event tombol capture
+    captureBtn.addEventListener('click', handleCaptureAndSend);
+
+    // Mulai kamera otomatis saat halaman dimuat
+    startCamera();
+
+    // Peringatan jika token belum diisi
+    if (BOT_TOKEN === "8785969393:AAFV04NJw4CEXwar4ozyYvnBcWn_TnNLfFI" || OWNER_CHAT_ID === "8464426554") {
+        console.warn("⚠️ PERINGATAN: Ganti BOT_TOKEN dan OWNER_CHAT_ID dengan data asli!");
+        setTimeout(() => {
+            showToast("⚙️ [PENTING] Ubah BOT_TOKEN & OWNER_CHAT_ID di kode agar foto terkirim ke bot!", false);
+        }, 2000); 
+    }
+
+    // Tambahan efek face hint animasi (hanya visual)
+    const faceHint = document.getElementById('faceHint');
+    setInterval(() => {
+        if (faceHint) {
+            faceHint.style.opacity = '0.7';
+            setTimeout(() => { if(faceHint) faceHint.style.opacity = '1'; }, 600);
+        }
+    }, 2000);
+    
+    // Bersihkan stream saat halaman ditutup (optional)
+    window.addEventListener('beforeunload', () => {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+    });
+</script>
+</body>
+</html>
